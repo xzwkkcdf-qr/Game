@@ -343,7 +343,7 @@ async function animateAndClear(clear,beams,chain,creators,label){
   if(!keys.length&&creators.length===0)return 0;
   const specialCount=keys.reduce((n,k)=>{const [r,c]=parse(k);return n+(board[r][c]&&board[r][c].special?1:0)},0);
   beams.forEach(b=>beamFor(b.r,b.c,b.kind));
-  keys.forEach((k,i)=>{const [r,c]=parse(k);particleBurst(r,c,specialCount>0?14:7);const el=boardEl.querySelector('[data-r="'+r+'"][data-c="'+c+'"]');if(el)el.classList.add('pop')});
+  const burstCount=keys.length>36?4:(specialCount>0?10:6);keys.forEach(k=>{const [r,c]=parse(k);particleBurst(r,c,burstCount);const el=boardEl.querySelector('[data-r="'+r+'"][data-c="'+c+'"]');if(el)el.classList.add('pop')});
   const multiplier=[1,1.55,2.25,3.1,4][Math.min(chain-1,4)]*(feverTime>0?2:1);
   const points=(keys.length*100+specialCount*180+creators.length*100)*multiplier;
   score+=Math.round(points);if(score>best){best=score;safeSave()}
@@ -405,6 +405,7 @@ async function doSwap(a,b){
 }
 function clearWithTool(r,c,tool){
   if(busy||ended)return;
+  lastSwap=null;
   const target=board[r][c];if(!target)return;
   let clear=new Set();
   if(tool==='hammer'){clear.add(key(r,c));hammer--}
