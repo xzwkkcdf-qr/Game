@@ -304,6 +304,7 @@ function specialSwapClear(a,b){
     }
     return {clear,label:'PRISM BURST'};
   }
+  if(!ga.special||!gb.special)return {clear,label:'SPECIAL BURST'};
   const specials=[ga.special,gb.special];
   if(specials.includes('h')||specials.includes('v')){
     if(specials.includes('bomb')){
@@ -311,9 +312,9 @@ function specialSwapClear(a,b){
       for(let d=-1;d<=1;d++){for(let c=0;c<N;c++)add(center.r+d,c);for(let r=0;r<N;r++)add(r,center.c+d)}
       return {clear,label:'CROSS BLAST'};
     }
-    for(let c=0;c<N;c++)add(a.r,c);
-    for(let r=0;r<N;r++)add(b.r,r===-1?0:b.c);
-    for(let r=0;r<N;r++)add(r,a.c);
+    const center={r:Math.round((a.r+b.r)/2),c:Math.round((a.c+b.c)/2)};
+    for(let c=0;c<N;c++)add(center.r,c);
+    for(let r=0;r<N;r++)add(r,center.c);
     return {clear,label:'DOUBLE ROCKET'};
   }
   if(ga.special==='bomb'&&gb.special==='bomb'){
