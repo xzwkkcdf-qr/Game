@@ -114,7 +114,7 @@ header{display:flex;align-items:center;justify-content:space-between;margin-bott
 (()=>{'use strict';
 const N=8, TYPES=['red','gold','green','blue','purple','cyan'], COLORS=['#ff7184','#ffc46f','#73d9a1','#70c5f4','#b79aff','#70d9d0'];
 const $=id=>document.getElementById(id), boardEl=$('board'), arena=$('arena'), particles=$('particles');
-let board=[], selected=null, hintPair=null, activeTool=null, score=0, best=0, timeLeft=90, fever=0, feverTime=0, busy=false, ended=false, soundOn=true, audio=null, lastSwap=null, timerId=null, hammer=3, prism=2, shuffle=2, hintTimer=null, suppressClickUntil=0;
+let board=[], selected=null, hintPair=null, activeTool=null, score=0, best=0, timeLeft=90, fever=0, feverTime=0, busy=false, ended=false, started=false, soundOn=true, audio=null, lastSwap=null, timerId=null, hammer=3, prism=2, shuffle=2, hintTimer=null, suppressClickUntil=0;
 try{best=Number(localStorage.getItem('gemrush-best')||0)}catch(e){}
 $('best').textContent=best.toLocaleString();
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -383,6 +383,7 @@ async function resolveCascade(initialClear=null,initialCreators=[],specialLabel=
   if(total>0)lastSwap=null;
   updateHud();return total;
 }
+function beginGame(){if(started||ended)return;started=true;startTimer();$('chainTag').textContent='GO!'}
 async function doSwap(a,b){
   if(busy||ended)return;
   busy=true;selected=null;hintPair=null;lastSwap={a,b};
@@ -395,6 +396,7 @@ async function doSwap(a,b){
     [board[a.r][a.c],board[b.r][b.c]]=[board[b.r][b.c],board[a.r][a.c]];
     render(false,[a,b]);tone(150,.06,'square',.018);busy=false;return;
   }
+  beginGame();
   if(special){
     await resolveCascade(special.clear,[],special.label);
   }else{
@@ -405,7 +407,7 @@ async function doSwap(a,b){
 }
 function clearWithTool(r,c,tool){
   if(busy||ended)return;
-  lastSwap=null;
+  beginGame();lastSwap=null;
   const target=board[r][c];if(!target)return;
   let clear=new Set();
   if(tool==='hammer'){clear.add(key(r,c));hammer--}
@@ -415,7 +417,7 @@ function clearWithTool(r,c,tool){
 }
 function shuffleBoard(consume=true){
   if(busy||ended)return;
-  if(consume){if(shuffle<=0)return;shuffle--}
+  if(consume){if(shuffle<=0)return;beginGame();shuffle--}
   const gems=board.flat().filter(Boolean);
   for(let tries=0;tries<80;tries++){
     for(let i=gems.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[gems[i],gems[j]]=[gems[j],gems[i]]}
@@ -471,7 +473,7 @@ function activateTool(tool){
   $('tip').textContent=activeTool==='hammer'?'精准敲击已就绪：点击任意一颗宝石，将它直接击碎。':activeTool==='prism'?'棱镜已就绪：点击一种颜色，清除棋盘上所有同色宝石。':'道具使用：先点击道具，再点击棋盘目标。特殊宝石可以互换，组合威力更强。';
 }
 function tick(){
-  if(ended)return;
+  if(ended||!started)return;
   timeLeft-=.1;if(feverTime>0)feverTime=Math.max(0,feverTime-.1);
   if(timeLeft<=0){timeLeft=0;updateHud();endGame();return}
   updateHud();
@@ -491,9 +493,9 @@ function resetHint(){
 }
 function newGame(){
   clearInterval(timerId);clearTimeout(hintTimer);
-  score=0;timeLeft=90;fever=0;feverTime=0;busy=false;ended=false;selected=null;hintPair=null;activeTool=null;lastSwap=null;hammer=3;prism=2;shuffle=2;
+  score=0;timeLeft=90;fever=0;feverTime=0;busy=false;ended=false;started=false;selected=null;hintPair=null;activeTool=null;lastSwap=null;hammer=3;prism=2;shuffle=2;
   $('overlay').classList.remove('show');$('tip').textContent='道具使用：先点击道具，再点击棋盘目标。特殊宝石可以互换，组合威力更强。';
-  makeBoard();render();updateHud();$('chainTag').textContent='READY';startTimer();resetHint();
+  makeBoard();render();updateHud();$('chainTag').textContent='READY';resetHint();
 }
 $('hammerBtn').addEventListener('click',()=>activateTool('hammer'));
 $('prismBtn').addEventListener('click',()=>activateTool('prism'));
